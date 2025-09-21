@@ -1,0 +1,325 @@
+{
+  "name": "AgriCropAI",
+  "nodes": [
+    {
+      "parameters": {
+        "chatId": "={{ $('Get the Image').item.json.message.chat.id }}",
+        "text": "={{ $json.finalMarkdownV2 }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "61741e78-f59e-4d30-9ff3-c60e46318d8f",
+      "name": "Send Crop Solution",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        992,
+        368
+      ],
+      "typeVersion": 1.1,
+      "webhookId": "05e988ad-d865-49ce-aedd-45f4a7f6205f",
+      "credentials": {
+        "telegramApi": {
+          "id": "bvwrV20jRGsDU1Al",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction stripHtml(s){ return s ? s.replace(/<\\/?[^>]+(>|$)/g,'') : ''; }\n\n// escape backslashes first, then the Telegram MarkdownV2 chars\nfunction escapeMarkdownV2(s){\n  if(!s) return '';\n  s = s.replace(/\\\\/g, '\\\\\\\\');\n  return s.replace(/([_*\\[\\]()~`>#+\\-=|{}\\.!])/g, '\\\\$1');\n}\n\nreturn items.map(item => {\n  const raw =\n    item.json?.content?.parts?.[0]?.text ??\n    item.json?.text ??\n    item.json?.textHtml ??\n    '';\n\n  const cleaned = stripHtml(String(raw)).trim();\n  const finalMarkdownV2 = escapeMarkdownV2(cleaned);\n\n  return { json: { ...item.json, finalMarkdownV2 } };\n});\n"
+      },
+      "id": "516a9789-c9b1-4a76-aeb9-9ebcbf0a6aaa",
+      "name": "Format Crop Solution",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        768,
+        448
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=ही {{ $json.content.parts[0].text }} फळ/भाजी/पिक आहे.\nकृपया फक्त दोन गोष्टी द्या:\n1) रोगाचे नाव\n2) थेट उपाय (शेतकऱ्याला समजेल अशा सोप्या मराठी आणि सोप्या हिंदीमध्ये)\nफक्त रोगाचे नाव आणि उपाय द्या, इतर सूचना नकोत.\nImage analysis: {{$json[\"content\"]}}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8a7bd2f1-eea2-40fc-bf08-4062005d1a84",
+      "name": "Message Crop Model",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "position": [
+        624,
+        176
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gKy9nJfDACmVjAeT",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "This is an image of a crop. Identify the crop type (e.g., wheat, tomato, rice, etc.). Respond with just the crop name.\nImage analysis: {{ $json.content }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ec63b0b9-eb97-4418-a999-71256b172b90",
+      "name": "Detect Crop Type",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "position": [
+        336,
+        176
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gKy9nJfDACmVjAeT",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "options": {}
+      },
+      "id": "a550bcef-abca-495c-82f8-431760afc545",
+      "name": "Analyze image",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "position": [
+        176,
+        176
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gKy9nJfDACmVjAeT",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "कृपया एक स्पष्ट फसल की तस्वीर अपलोड करें 🌱 / कृपया स्पष्ट शेतीचा फोटो अपलोड करा 🌱",
+        "additionalFields": {}
+      },
+      "id": "90e6bc33-2c23-4f3a-9f38-9ed01cc0c7e2",
+      "name": "Error Message",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        352,
+        368
+      ],
+      "typeVersion": 1.1,
+      "webhookId": "507d6cc8-52d8-4666-8eb9-2cedfd212456",
+      "credentials": {
+        "telegramApi": {
+          "id": "bvwrV20jRGsDU1Al",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "type": "array",
+                      "operation": "exists"
+                    },
+                    "leftValue": "={{$json[\"message\"][\"photo\"]}}",
+                    "id": "a13e7dbe-c3ca-4d42-a07d-7e16669860c2"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "type": "array",
+                      "operation": "notExists"
+                    },
+                    "leftValue": "={{$json[\"message\"][\"photo\"]}}\n"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d5100426-0f91-457a-8e93-f592090bdfea",
+      "name": "Switch ( image or not )",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -32,
+        272
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "id": "8c2a24fe-e67e-4862-9765-a99536680dbb",
+      "name": "Get the Image",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "position": [
+        -208,
+        272
+      ],
+      "typeVersion": 1.1,
+      "webhookId": "b0192090-3444-4c9a-b344-653755cf9ea9",
+      "credentials": {
+        "telegramApi": {
+          "id": "bvwrV20jRGsDU1Al",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Format Crop Solution": {
+      "main": [
+        [
+          {
+            "node": "Send Crop Solution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Crop Model": {
+      "main": [
+        [
+          {
+            "node": "Format Crop Solution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Crop Type": {
+      "main": [
+        [
+          {
+            "node": "Message Crop Model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze image": {
+      "main": [
+        [
+          {
+            "node": "Detect Crop Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch ( image or not )": {
+      "main": [
+        [
+          {
+            "node": "Analyze image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the Image": {
+      "main": [
+        [
+          {
+            "node": "Switch ( image or not )",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "632dd440-4d49-42ae-b1e6-f86674424e62",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3ccbc3c4b6b0650f073dc8b0ea72303d3493b278c69e0f7fd464a4aef6197a84"
+  },
+  "id": "U3RRp0rN8oQFcHyH",
+  "tags": []
+}
